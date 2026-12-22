@@ -1,0 +1,32 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=beryllium-ucm
+pkgver=2026.12
+pkgrel=1
+pkgdesc="ALSA UCM2 audio profiles for Xiaomi Poco F1 (beryllium / SDM845)"
+arch=('any')
+url="https://gitlab.com/sdm845-mainline/alsa-ucm-conf"
+license=('BSD-3-Clause')
+depends=('alsa-ucm-conf')
+makedepends=('git')
+source=("git+https://gitlab.com/sdm845-mainline/alsa-ucm-conf.git#branch=master")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/alsa-ucm-conf"
+  install -dm755 "${pkgdir}/usr/share/alsa/ucm2/Xiaomi/beryllium"
+  install -dm755 "${pkgdir}/usr/share/alsa/ucm2/conf.d/sdm845"
+
+  if [[ -d ucm2/Xiaomi/beryllium ]]; then
+    cp -a ucm2/Xiaomi/beryllium/* "${pkgdir}/usr/share/alsa/ucm2/Xiaomi/beryllium/"
+  elif [[ -d ucm2/Qualcomm/sdm845 ]]; then
+    cp -a ucm2/Qualcomm/sdm845/* "${pkgdir}/usr/share/alsa/ucm2/Xiaomi/beryllium/"
+  fi
+
+  if [[ -f "ucm2/conf.d/sdm845/Xiaomi Poco F1.conf" ]]; then
+    install -Dm644 "ucm2/conf.d/sdm845/Xiaomi Poco F1.conf" \
+      "${pkgdir}/usr/share/alsa/ucm2/conf.d/sdm845/Xiaomi Poco F1.conf"
+  elif [[ -L "ucm2/conf.d/sdm845/Xiaomi Poco F1.conf" ]]; then
+    cp -a "ucm2/conf.d/sdm845/Xiaomi Poco F1.conf" \
+      "${pkgdir}/usr/share/alsa/ucm2/conf.d/sdm845/"
+  fi
+}

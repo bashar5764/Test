@@ -1,0 +1,26 @@
+# Build outputs & work directories
+out/
+build/
+work/
+pkg-repo/
+*.img
+*.img.xz
+*.img.gz
+*.simg
+*.tar.gz
+*.tar.xz
+*.tar.zst
+
+# Proprietary Xiaomi/Qualcomm firmware blobs (NEVER commit!)
+firmware/*
+!firmware/.gitkeep
+
+# Local environment overrides
+config/build.env
+
+# Editor & OS files
+.DS_Store
+*.swp
+*~
+__pycache__/
+*.pyc

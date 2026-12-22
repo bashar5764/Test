@@ -1,0 +1,23 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=rmtfs
+pkgver=1.1.1
+pkgrel=1
+pkgdesc="Qualcomm Remote Filesystem service for modem storage over QRTR"
+arch=('aarch64')
+url="https://github.com/linux-msm/rmtfs"
+license=('BSD-3-Clause')
+depends=('glibc' 'qrtr' 'systemd-libs')
+makedepends=('git' 'gcc' 'make' 'pkgconf')
+source=("git+https://github.com/linux-msm/rmtfs.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  make prefix=/usr sbindir=/usr/bin
+}
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  make prefix=/usr sbindir=/usr/bin DESTDIR="${pkgdir}" install
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

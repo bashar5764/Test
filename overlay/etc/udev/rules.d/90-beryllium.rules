@@ -1,0 +1,19 @@
+# Xiaomi Poco F1 (beryllium) udev rules for display backlight, haptics, LEDs, sensors, and camera
+
+# Allow video group members to control WLED backlight brightness
+SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"
+
+# Allow feedbackd / audio / video groups to control notification LED
+SUBSYSTEM=="leds", ACTION=="add", RUN+="/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="/bin/chmod g+w /sys/class/leds/%k/brightness"
+
+# Tag Qualcomm SPMI vibrator/haptics for feedbackd
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="pmi8998_haptics", TAG+="uaccess", ENV{FEEDBACKD_TYPE}="vibra"
+
+# Allow video group access to experimental CAMSS V4L2/media nodes (libcamera)
+SUBSYSTEM=="video4linux", GROUP="video", MODE="0660"
+SUBSYSTEM=="media", GROUP="video", MODE="0660"
+
+# Mark internal touchscreen explicitly for libinput/Wayland
+SUBSYSTEM=="input", ATTRS{name}=="*Novatek*", ENV{ID_INPUT_TOUCHSCREEN}="1"
+SUBSYSTEM=="input", ATTRS{name}=="*ft8719*", ENV{ID_INPUT_TOUCHSCREEN}="1"
+SUBSYSTEM=="input", ATTRS{name}=="*EP0110M09*", ENV{ID_INPUT_TOUCHSCREEN}="1"

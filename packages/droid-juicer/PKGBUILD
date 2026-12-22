@@ -1,0 +1,28 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=droid-juicer
+pkgver=0.4.2
+pkgrel=1
+pkgdesc="Extract proprietary Qualcomm firmware from Android partitions on first boot"
+arch=('aarch64')
+url="https://gitlab.com/mobian1/droid-juicer"
+license=('MIT')
+depends=('glibc' 'gcc-libs')
+makedepends=('git' 'cargo' 'rust')
+source=("git+https://gitlab.com/mobian1/droid-juicer.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  export CARGO_TARGET_DIR=target
+  cargo build --release --locked
+}
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  install -Dm755 target/release/droid-juicer "${pkgdir}/usr/bin/droid-juicer"
+  install -dm755 "${pkgdir}/usr/share/droid-juicer/configs"
+  cp -a configs/xiaomi,beryllium*.toml "${pkgdir}/usr/share/droid-juicer/configs/"
+  if [[ -f LICENSE ]]; then
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  fi
+}

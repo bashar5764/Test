@@ -1,0 +1,42 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=beryllium-config
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Device configuration, systemd services, udev rules, and USB gadget SSH for Xiaomi Poco F1"
+arch=('any')
+url="https://github.com/bashar5764/Test"
+license=('MIT')
+depends=(
+  'systemd'
+  'networkmanager'
+  'bluez'
+  'pipewire'
+  'wireplumber'
+  'dnsmasq'
+  'e2fsprogs'
+  'zram-generator'
+  'beryllium-ucm'
+)
+optdepends=(
+  'droid-juicer: first-boot proprietary firmware extraction from Android partitions'
+  'qrtr: Qualcomm IPC Router nameserver'
+  'rmtfs: Qualcomm modem remote filesystem'
+  'pd-mapper: Qualcomm protection domain mapper'
+  'tqftpserv: Qualcomm TFTP server over QRTR'
+  'iio-sensor-proxy: accelerometer, gyro, and proximity sensors'
+  'feedbackd: haptic and LED feedback daemon'
+  'libcamera: experimental mainline camera stack'
+)
+
+package() {
+  local overlay_dir="${BERYLLIUM_OVERLAY_DIR:-${startdir}/../../overlay}"
+  if [[ ! -d "${overlay_dir}" ]]; then
+    echo "ERROR: overlay directory not found at ${overlay_dir}" >&2
+    return 1
+  fi
+  cp -a "${overlay_dir}/." "${pkgdir}/"
+  if [[ -f "${overlay_dir}/../scripts/mkbootimg-v0.py" ]]; then
+    install -Dm755 "${overlay_dir}/../scripts/mkbootimg-v0.py" "${pkgdir}/usr/lib/beryllium/mkbootimg-v0.py"
+  fi
+  chmod 755 "${pkgdir}"/usr/lib/beryllium/*.sh
+}

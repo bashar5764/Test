@@ -1,0 +1,22 @@
+From: Arch Linux ARM Beryllium Port <beryllium@archlinuxarm.local>
+Subject: [PATCH 2/3] arm64: dts: qcom: sdm845-xiaomi-beryllium-common: enable USB OTG dual-role mode
+
+Switch &usb_1_dwc3 from peripheral-only to otg so the Poco F1 supports both
+USB gadget networking (RNDIS/ECM SSH + charging) and USB host peripherals.
+---
+ arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi
+index 222222222222..333333333333 100644
+--- a/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi
++++ b/arch/arm64/boot/dts/qcom/sdm845-xiaomi-beryllium-common.dtsi
+@@ -782,7 +782,7 @@
+ };
+ 
+ &usb_1_dwc3 {
+-	dr_mode = "peripheral";
++	dr_mode = "otg";
+ };
+ 
+ &usb_1_hsphy {

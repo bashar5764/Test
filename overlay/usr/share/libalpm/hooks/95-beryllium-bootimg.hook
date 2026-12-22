@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux-beryllium
+
+[Action]
+Description = Reminding/repacking Xiaomi Poco F1 recovery boot image...
+When = PostTransaction
+Exec = /bin/sh -c 'if command -v mkbootimg >/dev/null 2>&1; then /usr/lib/beryllium/repack-bootimg.sh auto || true; echo "To apply kernel update to dual-boot recovery slot, run: sudo /usr/lib/beryllium/repack-bootimg.sh auto --flash-recovery"; else echo "linux-beryllium updated. Install mkbootimg or flash updated boot-<panel>.img to recovery."; fi'

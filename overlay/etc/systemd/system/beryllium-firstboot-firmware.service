@@ -1,0 +1,14 @@
+[Unit]
+Description=Xiaomi Poco F1 First-Boot Proprietary Firmware Extraction (droid-juicer)
+After=local-fs.target beryllium-resize-rootfs.service
+Before=NetworkManager.service bluetooth.service ModemManager.service display-manager.service
+ConditionPathExists=!/usr/lib/firmware/qcom/sdm845/beryllium/a630_zap.mbn
+ConditionPathExists=!/var/lib/beryllium/.firmware-extracted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/beryllium/firstboot-firmware.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

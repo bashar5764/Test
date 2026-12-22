@@ -1,0 +1,13 @@
+[Unit]
+Description=Xiaomi Poco F1 USB ConfigFS RNDIS/ECM Gadget Networking (SSH Recovery)
+After=local-fs.target systemd-udevd.service
+Before=sshd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/beryllium/usb-gadget.sh start
+ExecStop=/usr/lib/beryllium/usb-gadget.sh stop
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+From: Arch Linux ARM Beryllium Port <beryllium@archlinuxarm.local>
+Subject: [PATCH 3/3] wifi: ath: force WOR0_WORLD (0x60) regdomain for Poco F1 WCN3990
+
+The Poco F1 WCN3990 EEPROM ships locked to a strict CN regulatory domain that
+disables 5 GHz midband channels (100-144). Override reg->current_rd to 0x60
+(WOR0_WORLD / ATH_5GHZ_ALL) so standard world roaming and crda/regdb work.
+---
+ drivers/net/wireless/ath/regd.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/regd.c b/drivers/net/wireless/ath/regd.c
+index 111111111111..222222222222 100644
+--- a/drivers/net/wireless/ath/regd.c
++++ b/drivers/net/wireless/ath/regd.c
+@@ -690,6 +690,9 @@ static int __ath_regd_init(struct ath_regulatory *reg)
+ 
+ 	ath_regd_sanitize(reg);
+ 
++	/* Poco F1 WCN3990: use WOR0_WORLD (0x60, ATH_5GHZ_ALL) for world roaming */
++	reg->current_rd = 0x60;
++
+ 	printk(KERN_DEBUG "ath: EEPROM regdomain: 0x%0x\n", reg->current_rd);
+ 
+ 	if (!ath_regd_is_eeprom_valid(reg)) {

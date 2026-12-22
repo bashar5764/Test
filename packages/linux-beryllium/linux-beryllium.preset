@@ -1,0 +1,7 @@
+# mkinitcpio preset file for the 'linux-beryllium' package
+
+ALL_kver="/boot/Image-beryllium"
+PRESETS=('default')
+
+default_image="/boot/initramfs-linux-beryllium.img"
+default_options="--compress zstd"

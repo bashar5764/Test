@@ -1,0 +1,20 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=beryllium-firmware
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Staged proprietary Qualcomm/Xiaomi firmware blobs for Poco F1 (extracted locally; never committed)"
+arch=('any')
+url="https://github.com/bashar5764/Test"
+license=('custom:Proprietary')
+depends=('linux-firmware-qcom' 'linux-firmware-atheros')
+optdepends=('droid-juicer: automatic first-boot extraction from Android partitions')
+
+package() {
+  local fw_dir="${BERYLLIUM_FIRMWARE_DIR:-${startdir}/../../firmware/lib/firmware}"
+  install -dm755 "${pkgdir}/usr/lib/firmware"
+  if [[ -d "${fw_dir}" ]] && [[ -n "$(ls -A "${fw_dir}" 2>/dev/null)" ]]; then
+    cp -a "${fw_dir}/." "${pkgdir}/usr/lib/firmware/"
+  else
+    echo "WARNING: No offline staged firmware found in ${fw_dir}; relying on droid-juicer first-boot extraction." >&2
+  fi
+}

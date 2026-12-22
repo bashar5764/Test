@@ -1,0 +1,23 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=pd-mapper
+pkgver=1.1
+pkgrel=1
+pkgdesc="Qualcomm Protection Domain mapper service over QRTR"
+arch=('aarch64')
+url="https://github.com/linux-msm/pd-mapper"
+license=('BSD-3-Clause')
+depends=('glibc' 'qrtr')
+makedepends=('git' 'gcc' 'make' 'pkgconf')
+source=("git+https://github.com/linux-msm/pd-mapper.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  make prefix=/usr
+}
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  make prefix=/usr DESTDIR="${pkgdir}" install
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

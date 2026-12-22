@@ -1,0 +1,23 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=qrtr
+pkgver=1.1
+pkgrel=1
+pkgdesc="Qualcomm IPC Router userspace library and nameserver daemon"
+arch=('aarch64')
+url="https://github.com/linux-msm/qrtr"
+license=('BSD-3-Clause')
+depends=('glibc')
+makedepends=('git' 'meson' 'ninja' 'gcc' 'pkgconf')
+source=("git+https://github.com/linux-msm/qrtr.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  arch-meson "${pkgname}" build --prefix=/usr --sbindir=bin
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  install -Dm644 "${srcdir}/${pkgname}/LICENSE" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

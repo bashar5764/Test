@@ -1,0 +1,3 @@
+# Stage locally extracted Xiaomi Poco F1 proprietary firmware under firmware/lib/firmware/
+# Run ./scripts/extract-firmware.sh --from-adb or --from-zip <miui.zip>
+# Proprietary firmware files are gitignored and never committed to this repository.

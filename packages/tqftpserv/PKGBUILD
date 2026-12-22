@@ -1,0 +1,23 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=tqftpserv
+pkgver=1.1.1
+pkgrel=1
+pkgdesc="Qualcomm TFTP server over QRTR for remoteproc DSP/modem files"
+arch=('aarch64')
+url="https://github.com/linux-msm/tqftpserv"
+license=('BSD-3-Clause')
+depends=('glibc' 'qrtr' 'zstd')
+makedepends=('git' 'meson' 'ninja' 'gcc' 'pkgconf')
+source=("git+https://github.com/linux-msm/tqftpserv.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  arch-meson "${pkgname}" build --prefix=/usr --sbindir=bin
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  install -Dm644 "${srcdir}/${pkgname}/LICENSE" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

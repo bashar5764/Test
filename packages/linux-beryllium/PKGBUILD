@@ -1,0 +1,42 @@
+# Maintainer: Arch Linux ARM Beryllium Port
+pkgname=linux-beryllium
+pkgver=6.18.2
+pkgrel=1
+_kernel_tag="${KERNEL_TAG:-sdm845-6.18.2-r0}"
+pkgdesc="Mainline SDM845 Linux kernel and Tianma/EBBG DTBs for Xiaomi Poco F1 (beryllium)"
+arch=('aarch64')
+url="https://gitlab.com/sdm845-mainline/linux"
+license=('GPL-2.0-only')
+depends=('coreutils' 'kmod' 'mkinitcpio')
+makedepends=('bc' 'bison' 'dtc' 'flex' 'git' 'openssl' 'python' 'zstd')
+backup=("etc/mkinitcpio.d/${pkgname}.preset")
+source=("linux-beryllium.preset")
+sha256sums=('SKIP')
+
+package() {
+  local kbuild_dir="${BERYLLIUM_KERNEL_OUT:-${startdir}/../../build/kernel-out}"
+  if [[ ! -f "${kbuild_dir}/Image" ]]; then
+    echo "ERROR: Built kernel Image not found in ${kbuild_dir}. Run scripts/build-kernel.sh first." >&2
+    return 1
+  fi
+
+  local kver
+  kver="$(cat "${kbuild_dir}/kernel.release")"
+
+  install -Dm644 "${kbuild_dir}/Image" "${pkgdir}/usr/lib/modules/${kver}/vmlinuz"
+  install -Dm644 "${kbuild_dir}/Image" "${pkgdir}/boot/Image-beryllium"
+  install -Dm644 "${kbuild_dir}/sdm845-xiaomi-beryllium-tianma.dtb" \
+    "${pkgdir}/boot/dtbs/qcom/sdm845-xiaomi-beryllium-tianma.dtb"
+  install -Dm644 "${kbuild_dir}/sdm845-xiaomi-beryllium-ebbg.dtb" \
+    "${pkgdir}/boot/dtbs/qcom/sdm845-xiaomi-beryllium-ebbg.dtb"
+
+  if [[ -d "${kbuild_dir}/modules/lib/modules/${kver}" ]]; then
+    install -dm755 "${pkgdir}/usr/lib/modules"
+    cp -a "${kbuild_dir}/modules/lib/modules/${kver}" "${pkgdir}/usr/lib/modules/"
+    rm -f "${pkgdir}/usr/lib/modules/${kver}/build" "${pkgdir}/usr/lib/modules/${kver}/source"
+  fi
+
+  echo "${pkgname}" > "${pkgdir}/usr/lib/modules/${kver}/pkgbase"
+  install -Dm644 "${srcdir}/linux-beryllium.preset" \
+    "${pkgdir}/etc/mkinitcpio.d/${pkgname}.preset"
+}
