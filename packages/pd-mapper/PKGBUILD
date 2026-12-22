@@ -6,8 +6,8 @@ pkgdesc="Qualcomm Protection Domain mapper service over QRTR"
 arch=('aarch64')
 url="https://github.com/linux-msm/pd-mapper"
 license=('BSD-3-Clause')
-depends=('glibc' 'qrtr')
-makedepends=('git' 'gcc' 'make' 'pkgconf')
+depends=('glibc' 'qrtr' 'json-c')
+makedepends=('git' 'gcc' 'make' 'pkgconf' 'qmic')
 source=("git+https://github.com/linux-msm/pd-mapper.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 

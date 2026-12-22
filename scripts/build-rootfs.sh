@@ -17,6 +17,19 @@ if [[ "$(id -u)" -ne 0 ]]; then
   die "build-rootfs.sh must run as root (inside the Docker builder container)."
 fi
 
+STAGE="all"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --stage) STAGE="$2"; shift 2 ;;
+    *) die "Unknown argument: $1" ;;
+  esac
+done
+
+case "${STAGE}" in
+  all|core|finalize) ;;
+  *) die "Unsupported --stage '${STAGE}'. Choose one of: all, core, finalize" ;;
+esac
+
 case "${UI}" in
   phosh|plasma-mobile|sxmo|headless) ;;
   *) die "Unsupported UI='${UI}'. Choose one of: phosh, plasma-mobile, sxmo, headless" ;;
@@ -26,9 +39,10 @@ ROOTFS_DIR="${WORK_DIR}/rootfs-${UI}"
 TARBALL="${WORK_DIR}/ArchLinuxARM-aarch64-latest.tar.gz"
 QEMU_BIN="$(command -v qemu-aarch64-static || true)"
 [[ -n "${QEMU_BIN}" ]] || die "qemu-aarch64-static not found."
+ensure_qemu_binfmt
 [[ -f "${PKG_REPO_DIR}/beryllium.db.tar.gz" ]] || die "Local package repo missing. Run scripts/build-packages.sh first."
 
-mkdir -p "${WORK_DIR}" "${OUT_DIR}" "${BUILD_DIR}/kernel-out"
+mkdir -p "${WORK_DIR}" "${OUT_DIR}" "${BUILD_DIR}/kernel-out" "${WORK_DIR}/pacman-cache"
 
 if [[ ! -f "${TARBALL}" ]]; then
   log "Downloading Arch Linux ARM aarch64 tarball..."
@@ -36,7 +50,15 @@ if [[ ! -f "${TARBALL}" ]]; then
 fi
 
 cleanup() {
-  for mnt in "${ROOTFS_DIR}/pkg-repo" "${ROOTFS_DIR}/dev/pts" "${ROOTFS_DIR}/dev" "${ROOTFS_DIR}/sys" "${ROOTFS_DIR}/proc"; do
+  for mnt in \
+    "${ROOTFS_DIR}/etc/ssl/certs/ca-certificates.crt" \
+    "${ROOTFS_DIR}/etc/ca-certificates/extracted/tls-ca-bundle.pem" \
+    "${ROOTFS_DIR}/var/cache/pacman/pkg" \
+    "${ROOTFS_DIR}/pkg-repo" \
+    "${ROOTFS_DIR}/dev/pts" \
+    "${ROOTFS_DIR}/dev" \
+    "${ROOTFS_DIR}/sys" \
+    "${ROOTFS_DIR}/proc"; do
     if mountpoint -q "${mnt}" 2>/dev/null; then
       umount -lf "${mnt}" || true
     fi
@@ -44,16 +66,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-rm -rf "${ROOTFS_DIR}"
-mkdir -p "${ROOTFS_DIR}"
-log "Extracting base Arch Linux ARM rootfs into ${ROOTFS_DIR}..."
-bsdtar -xpf "${TARBALL}" -C "${ROOTFS_DIR}" || tar --numeric-owner -xpf "${TARBALL}" -C "${ROOTFS_DIR}"
+if [[ "${STAGE}" != "finalize" ]]; then
+  rm -rf "${ROOTFS_DIR}"
+  mkdir -p "${ROOTFS_DIR}"
+  log "Extracting base Arch Linux ARM rootfs into ${ROOTFS_DIR}..."
+  bsdtar -xpf "${TARBALL}" -C "${ROOTFS_DIR}" || tar --numeric-owner -xpf "${TARBALL}" -C "${ROOTFS_DIR}"
 
-cp "${QEMU_BIN}" "${ROOTFS_DIR}/usr/bin/qemu-aarch64-static"
-cp /etc/resolv.conf "${ROOTFS_DIR}/etc/resolv.conf"
+  cp "${QEMU_BIN}" "${ROOTFS_DIR}/usr/bin/qemu-aarch64-static"
+  rm -f "${ROOTFS_DIR}/etc/resolv.conf"
+  cp -L /etc/resolv.conf "${ROOTFS_DIR}/etc/resolv.conf"
 
-# Configure DanctNIX mobile repo + local beryllium repo in pacman.conf
-cat >> "${ROOTFS_DIR}/etc/pacman.conf" <<EOF
+  # Configure DanctNIX mobile repo + local beryllium repo in pacman.conf
+  cat >> "${ROOTFS_DIR}/etc/pacman.conf" <<EOF
 
 [danctnix]
 Server = ${DANCTNIX_REPO_URL}
@@ -62,13 +86,27 @@ Server = ${DANCTNIX_REPO_URL}
 SigLevel = Optional TrustAll
 Server = file:///pkg-repo
 EOF
+else
+  [[ -f "${ROOTFS_DIR}/etc/arch-release" ]] || die "Rootfs not initialized at ${ROOTFS_DIR}; run --stage core first."
+  cp "${QEMU_BIN}" "${ROOTFS_DIR}/usr/bin/qemu-aarch64-static"
+  rm -f "${ROOTFS_DIR}/etc/resolv.conf"
+  cp -L /etc/resolv.conf "${ROOTFS_DIR}/etc/resolv.conf"
+fi
 
-mkdir -p "${ROOTFS_DIR}/pkg-repo"
+mkdir -p "${ROOTFS_DIR}/pkg-repo" "${ROOTFS_DIR}/var/cache/pacman/pkg"
 mount --bind "${PKG_REPO_DIR}" "${ROOTFS_DIR}/pkg-repo"
+mount --bind "${WORK_DIR}/pacman-cache" "${ROOTFS_DIR}/var/cache/pacman/pkg"
 mount -t proc proc "${ROOTFS_DIR}/proc"
 mount -t sysfs sys "${ROOTFS_DIR}/sys"
 mount --bind /dev "${ROOTFS_DIR}/dev"
 mount --bind /dev/pts "${ROOTFS_DIR}/dev/pts"
+if [[ -f /etc/ssl/certs/ca-certificates.crt ]]; then
+  if [[ -f "${ROOTFS_DIR}/etc/ca-certificates/extracted/tls-ca-bundle.pem" ]]; then
+    mount --bind -o ro /etc/ssl/certs/ca-certificates.crt "${ROOTFS_DIR}/etc/ca-certificates/extracted/tls-ca-bundle.pem"
+  elif [[ -f "${ROOTFS_DIR}/etc/ssl/certs/ca-certificates.crt" ]]; then
+    mount --bind -o ro /etc/ssl/certs/ca-certificates.crt "${ROOTFS_DIR}/etc/ssl/certs/ca-certificates.crt"
+  fi
+fi
 
 # Select UI package list & display manager service
 UI_PACKAGES=()
@@ -76,10 +114,10 @@ UI_SERVICE=""
 case "${UI}" in
   phosh)
     UI_PACKAGES=(
-      phosh phoc phosh-osk-stevia phosh-mobile-settings phosh-ui-meta
-      calls chatty gnome-console gnome-control-center firefox
+      phosh phoc stevia phosh-mobile-settings greetd
+      gnome-calls chatty gnome-console gnome-control-center firefox
     )
-    UI_SERVICE="phosh.service"
+    UI_SERVICE="greetd.service"
     ;;
   plasma-mobile)
     UI_PACKAGES=(
@@ -121,7 +159,9 @@ CORE_PACKAGES=(
   pipewire
   pipewire-alsa
   pipewire-pulse
+  pipewire-jack
   wireplumber
+  noto-fonts
   modemmanager
   callaudiod
   iio-sensor-proxy
@@ -139,21 +179,39 @@ CORE_PACKAGES=(
   android-tools
 )
 
-log "Installing Arch Linux ARM + DanctNIX + beryllium packages (UI=${UI})..."
+if [[ "${STAGE}" == "all" || "${STAGE}" == "core" ]]; then
+  log "Stage 1: Installing Arch Linux ARM base + Qualcomm/beryllium core packages..."
+  chroot "${ROOTFS_DIR}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /bin/bash -euo pipefail -c "
+    grep -q '^DisableSandbox' /etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+    sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+    pacman-key --init
+    pacman-key --populate archlinuxarm
+
+    # Bootstrap DanctNIX keyring before full sync
+    curl -fsSL https://archmobile.mirror.danctnix.org/danctnix/aarch64/danctnix-keyring-2-1-any.pkg.tar.xz -o /tmp/danctnix-keyring.pkg.tar.xz
+    pacman -U --noconfirm /tmp/danctnix-keyring.pkg.tar.xz
+    rm -f /tmp/danctnix-keyring.pkg.tar.xz
+    pacman-key --populate danctnix
+
+    # Replace generic ALARM kernel & unused desktop firmware packages with lean beryllium equivalents
+    pacman -Rdd --noconfirm linux-aarch64 linux-firmware \
+      linux-firmware-amdgpu linux-firmware-broadcom linux-firmware-cirrus \
+      linux-firmware-intel linux-firmware-mediatek linux-firmware-nvidia \
+      linux-firmware-other linux-firmware-radeon linux-firmware-realtek 2>/dev/null || true
+
+    pacman -Syu --noconfirm --needed ${CORE_PACKAGES[*]}
+  "
+  if [[ "${STAGE}" == "core" ]]; then
+    log "Stage 1 (core) complete -> ${ROOTFS_DIR}"
+    exit 0
+  fi
+fi
+
+log "Stage 2: Installing UI (${UI}), configuring services, and generating mkinitcpio initramfs..."
 chroot "${ROOTFS_DIR}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /bin/bash -euo pipefail -c "
-  pacman-key --init
-  pacman-key --populate archlinuxarm
-
-  # Bootstrap DanctNIX keyring before full sync
-  curl -fsSL https://archmobile.mirror.danctnix.org/danctnix/aarch64/danctnix-keyring-2-1-any.pkg.tar.xz -o /tmp/danctnix-keyring.pkg.tar.xz
-  pacman -U --noconfirm /tmp/danctnix-keyring.pkg.tar.xz
-  rm -f /tmp/danctnix-keyring.pkg.tar.xz
-  pacman-key --populate danctnix
-
-  # Replace generic ALARM kernel with mainline linux-beryllium
-  pacman -Rdd --noconfirm linux-aarch64 || true
-
-  pacman -Syu --noconfirm --needed ${CORE_PACKAGES[*]} ${UI_PACKAGES[*]}
+  grep -q '^DisableSandbox' /etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+  sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+  pacman -S --noconfirm --needed ${UI_PACKAGES[*]}
 
   # Configure hostname, locale, and fstab (LABEL=ARCH_ROOT works on microSD & UFS)
   echo '${DEFAULT_HOSTNAME}' > /etc/hostname
@@ -192,25 +250,44 @@ FSTAB
 
   # Generate compact initramfs for recovery boot.img
   mkinitcpio -p linux-beryllium
-
-  # Clean pacman cache to keep image lean
-  pacman -Scc --noconfirm
 "
+
+if [[ "${UI}" == "phosh" ]]; then
+  mkdir -p "${ROOTFS_DIR}/etc/greetd"
+  cat > "${ROOTFS_DIR}/etc/greetd/config.toml" <<GREETD
+[terminal]
+vt = 7
+
+[default_session]
+command = "phosh-session"
+user = "${DEFAULT_USER}"
+GREETD
+fi
 
 # Export generated initramfs for scripts/build-bootimg.sh
 cp "${ROOTFS_DIR}/boot/initramfs-linux-beryllium.img" "${BUILD_DIR}/kernel-out/initramfs-linux-beryllium.img"
 
-# Remove build-only [beryllium] local file:// repo entry and qemu binary from target image
+# Remove build-only settings, local file:// repo entry, and qemu binary from target image
+sed -i '/^DisableSandbox$/d' "${ROOTFS_DIR}/etc/pacman.conf"
+sed -i 's/^#CheckSpace/CheckSpace/' "${ROOTFS_DIR}/etc/pacman.conf"
 sed -i '/^\[beryllium\]/,+2d' "${ROOTFS_DIR}/etc/pacman.conf"
+ln -sf /run/systemd/resolve/stub-resolv.conf "${ROOTFS_DIR}/etc/resolv.conf"
 rm -f "${ROOTFS_DIR}/usr/bin/qemu-aarch64-static"
 
 cleanup
 trap - EXIT
 
+ACTUAL_MB="$(du -sm "${ROOTFS_DIR}" | awk '{print $1}')"
+MIN_IMG_MB=$((ACTUAL_MB + 768))
+IMG_SIZE_MB="${ROOTFS_SIZE_MB}"
+if (( IMG_SIZE_MB < MIN_IMG_MB )); then
+  IMG_SIZE_MB="${MIN_IMG_MB}"
+fi
+
 OUT_RAW="${OUT_DIR}/archlinuxarm-beryllium-${UI}.img"
-log "Creating 4K-block ext4 rootfs image (${ROOTFS_SIZE_MB} MiB, LABEL=${ROOTFS_LABEL}) -> ${OUT_RAW}..."
+log "Creating 4K-block ext4 rootfs image (${IMG_SIZE_MB} MiB for ${ACTUAL_MB} MiB rootfs, LABEL=${ROOTFS_LABEL}) -> ${OUT_RAW}..."
 rm -f "${OUT_RAW}"
-truncate -s "${ROOTFS_SIZE_MB}M" "${OUT_RAW}"
+truncate -s "${IMG_SIZE_MB}M" "${OUT_RAW}"
 mkfs.ext4 -F -b 4096 -L "${ROOTFS_LABEL}" -O "^metadata_csum_seed" -d "${ROOTFS_DIR}" "${OUT_RAW}"
 
 if command -v img2simg >/dev/null 2>&1; then

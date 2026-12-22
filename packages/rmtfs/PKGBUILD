@@ -7,7 +7,7 @@ arch=('aarch64')
 url="https://github.com/linux-msm/rmtfs"
 license=('BSD-3-Clause')
 depends=('glibc' 'qrtr' 'systemd-libs')
-makedepends=('git' 'gcc' 'make' 'pkgconf')
+makedepends=('git' 'gcc' 'make' 'pkgconf' 'qmic')
 source=("git+https://github.com/linux-msm/rmtfs.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 

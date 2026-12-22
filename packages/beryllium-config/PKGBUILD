@@ -35,6 +35,8 @@ package() {
     return 1
   fi
   cp -a "${overlay_dir}/." "${pkgdir}/"
+  # droid-juicer owns /usr/share/droid-juicer/configs/*
+  rm -rf "${pkgdir}/usr/share/droid-juicer"
   if [[ -f "${overlay_dir}/../scripts/mkbootimg-v0.py" ]]; then
     install -Dm755 "${overlay_dir}/../scripts/mkbootimg-v0.py" "${pkgdir}/usr/lib/beryllium/mkbootimg-v0.py"
   fi
