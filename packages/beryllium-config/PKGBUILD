@@ -1,8 +1,8 @@
 # Maintainer: Arch Linux ARM Beryllium Port
 pkgname=beryllium-config
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
-pkgdesc="Device configuration, systemd services, udev rules, and USB gadget SSH for Xiaomi Poco F1"
+pkgdesc="Device configuration, systemd services, udev rules, beryllium-doctor, and USB gadget SSH for Xiaomi Poco F1"
 arch=('any')
 url="https://github.com/bashar5764/Test"
 license=('MIT')
@@ -41,4 +41,7 @@ package() {
     install -Dm755 "${overlay_dir}/../scripts/mkbootimg-v0.py" "${pkgdir}/usr/lib/beryllium/mkbootimg-v0.py"
   fi
   chmod 755 "${pkgdir}"/usr/lib/beryllium/*.sh
+  if [[ -f "${pkgdir}/usr/bin/beryllium-doctor" ]]; then
+    chmod 755 "${pkgdir}/usr/bin/beryllium-doctor"
+  fi
 }

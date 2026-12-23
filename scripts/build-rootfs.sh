@@ -116,6 +116,8 @@ case "${UI}" in
     UI_PACKAGES=(
       phosh phoc stevia phosh-mobile-settings greetd
       gnome-calls chatty gnome-console gnome-control-center firefox
+      gnome-contacts gnome-clocks gnome-calculator nautilus loupe
+      gnome-text-editor libnotify xdg-desktop-portal-gtk htop tmux
     )
     UI_SERVICE="greetd.service"
     ;;
@@ -211,7 +213,10 @@ log "Stage 2: Installing UI (${UI}), configuring services, and generating mkinit
 chroot "${ROOTFS_DIR}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /bin/bash -euo pipefail -c "
   grep -q '^DisableSandbox' /etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
   sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
-  pacman -S --noconfirm --needed ${UI_PACKAGES[*]}
+  if ! grep -q '^\[beryllium\]' /etc/pacman.conf; then
+    printf '\n[beryllium]\nSigLevel = Optional TrustAll\nServer = file:///pkg-repo\n' >> /etc/pacman.conf
+  fi
+  pacman -Sy --noconfirm --needed beryllium-config beryllium-ucm ${UI_PACKAGES[*]}
 
   # Configure hostname, locale, and fstab (LABEL=ARCH_ROOT works on microSD & UFS)
   echo '${DEFAULT_HOSTNAME}' > /etc/hostname
@@ -229,9 +234,20 @@ FSTAB
   echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
   chmod 0440 /etc/sudoers.d/wheel
 
-  # Enable core, Qualcomm modem, sensor, dual-boot first-boot, and UI services
+  # Prevent systemd-networkd from conflicting with NetworkManager or hanging boot for 120s
+  systemctl disable \
+    systemd-networkd.service \
+    systemd-networkd.socket \
+    systemd-networkd-wait-online.service \
+    NetworkManager-wait-online.service 2>/dev/null || true
+  systemctl mask \
+    systemd-networkd-wait-online.service \
+    NetworkManager-wait-online.service 2>/dev/null || true
+
+  # Enable core, DNS, Qualcomm modem, sensor, dual-boot first-boot, and UI services
   systemctl enable \
     NetworkManager.service \
+    systemd-resolved.service \
     bluetooth.service \
     sshd.service \
     ModemManager.service \
@@ -242,14 +258,29 @@ FSTAB
     iio-sensor-proxy.service \
     beryllium-usb-gadget.service \
     beryllium-resize-rootfs.service \
-    beryllium-firstboot-firmware.service || true
+    beryllium-firstboot-firmware.service
 
   if [[ -n '${UI_SERVICE}' ]]; then
-    systemctl enable '${UI_SERVICE}' || true
+    systemctl enable '${UI_SERVICE}'
   fi
 
   # Generate compact initramfs for recovery boot.img
   mkinitcpio -p linux-beryllium
+"
+
+# Unmount read-only host CA bind mount before regenerating target CA trust store cleanly
+for ca_mnt in \
+  "${ROOTFS_DIR}/etc/ssl/certs/ca-certificates.crt" \
+  "${ROOTFS_DIR}/etc/ca-certificates/extracted/tls-ca-bundle.pem"; do
+  if mountpoint -q "${ca_mnt}" 2>/dev/null; then
+    umount -lf "${ca_mnt}" || true
+  fi
+done
+
+log "Regenerating clean target CA trust store (update-ca-trust)..."
+chroot "${ROOTFS_DIR}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /bin/bash -euo pipefail -c "
+  update-ca-trust
+  rm -rf /tmp/* /var/tmp/*
 "
 
 if [[ "${UI}" == "phosh" ]]; then

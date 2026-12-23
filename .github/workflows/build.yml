@@ -69,7 +69,7 @@ jobs:
           KERNEL_TAG: ${{ inputs.kernel_tag || 'sdm845-6.18.2-r0' }}
         run: make kernel KERNEL_TAG="$KERNEL_TAG"
 
-      - name: Build full Arch Linux ARM packages, rootfs & boot images
+      - name: Build full Arch Linux ARM packages, rootfs, boot images & release bundle
         if: inputs.build_full_image != false
         env:
           UI: ${{ inputs.ui || 'phosh' }}
@@ -79,28 +79,20 @@ jobs:
           make rootfs UI="$UI" KERNEL_TAG="$KERNEL_TAG"
           make bootimg UI="$UI" KERNEL_TAG="$KERNEL_TAG"
           python3 tests/test-bootimg-geometry.py out/boot-tianma.img out/boot-ebbg.img
+          make audit UI="$UI"
+          make release-bundle UI="$UI"
 
       - name: Build minimal test boot images (kernel-only run)
         if: inputs.build_full_image == false
         run: |
           make bootimg-minimal
           python3 tests/test-bootimg-geometry.py out/boot-tianma.img out/boot-ebbg.img
-
-      - name: Compress rootfs and publish artifacts
-        run: |
-          if [ -f "out/archlinuxarm-beryllium-${{ inputs.ui || 'phosh' }}.img" ]; then
-            xz -T0 -3 "out/archlinuxarm-beryllium-${{ inputs.ui || 'phosh' }}.img"
-          fi
-          (cd out && sha256sum * > SHA256SUMS)
-          ls -lh out/
+          ./scripts/build-flashable-zip.sh --boot-only --out-dir out/release
 
       - name: Upload flashable artifacts
         uses: actions/upload-artifact@v4
         with:
           name: poco-f1-archlinuxarm-${{ inputs.ui || 'phosh' }}
           path: |
-            out/boot-tianma.img
-            out/boot-ebbg.img
-            out/archlinuxarm-beryllium-*.img.xz
-            out/SHA256SUMS
+            out/release/*
           retention-days: 14

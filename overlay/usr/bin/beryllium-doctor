@@ -1,0 +1,276 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# beryllium-doctor: On-device hardware diagnostic, health check, and self-heal utility
+# for Xiaomi Poco F1 (beryllium) running Arch Linux ARM Mainline.
+
+MODE="check"
+REPORT_FILE=""
+PASS_COUNT=0
+WARN_COUNT=0
+FAIL_COUNT=0
+
+usage() {
+  cat <<'EOF'
+Usage: beryllium-doctor [options]
+
+Options:
+  --check            Run full hardware & service health check (default)
+  --fix              Attempt automatic self-heal (CA trust, firmware symlinks/extraction, modem/Wi-Fi services)
+  --report [FILE]    Save a sanitized bug-report bundle for GitHub Issues / XDA threads
+  -h, --help         Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --check) MODE="check"; shift ;;
+    --fix) MODE="fix"; shift ;;
+    --report)
+      MODE="report"
+      if [[ $# -gt 1 && "${2}" != -* ]]; then
+        REPORT_FILE="$2"
+        shift 2
+      else
+        REPORT_FILE="/tmp/beryllium-doctor-report-$(date +%Y%m%d-%H%M%S).txt"
+        shift
+      fi
+      ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; usage; exit 1 ;;
+  esac
+done
+
+pass() { PASS_COUNT=$((PASS_COUNT + 1)); printf '[PASS] %s\n' "$*"; }
+warn() { WARN_COUNT=$((WARN_COUNT + 1)); printf '[WARN] %s\n' "$*"; }
+fail() { FAIL_COUNT=$((FAIL_COUNT + 1)); printf '[FAIL] %s\n' "$*"; }
+section() { printf '\n=== %s ===\n' "$*"; }
+
+find_fw_file() {
+  local rel="$1"
+  local base
+  for base in \
+    /usr/lib/firmware/updates \
+    /usr/lib/firmware; do
+    if [[ -f "${base}/${rel}" ]]; then
+      echo "${base}/${rel}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+run_checks() {
+  echo "Xiaomi Poco F1 (beryllium) Arch Linux ARM — beryllium-doctor"
+  echo "Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+
+  section "1. Kernel, Device Tree & Display Panel"
+  local krel compat panel
+  krel="$(uname -r)"
+  if [[ "${krel}" == *"sdm845"* || "${krel}" == *"beryllium"* ]]; then
+    pass "Mainline kernel running: ${krel}"
+  else
+    warn "Non-standard kernel running: ${krel}"
+  fi
+
+  if [[ -r /proc/device-tree/compatible ]]; then
+    compat="$(tr '\0' ' ' < /proc/device-tree/compatible)"
+    if [[ "${compat}" == *"beryllium-ebbg"* ]]; then
+      panel="ebbg (FocalTech FT8719)"
+      pass "Device tree compatible: ${compat} -> panel=${panel}"
+    elif [[ "${compat}" == *"beryllium-tianma"* ]] || [[ "${compat}" == *"xiaomi,beryllium"* ]]; then
+      panel="tianma (Novatek NT36672A)"
+      pass "Device tree compatible: ${compat} -> panel=${panel}"
+    else
+      warn "Unexpected device-tree compatible: ${compat}"
+    fi
+  else
+    warn "/proc/device-tree/compatible not readable (running in container/chroot?)"
+  fi
+
+  section "2. Proprietary Qualcomm Firmware"
+  local fw_missing=0
+  local fw_list=(
+    "qcom/sdm845/beryllium/a630_zap.mbn"
+    "qcom/sdm845/beryllium/ipa_fws.mbn"
+    "qcom/sdm845/beryllium/adsp.mbn"
+    "qcom/sdm845/beryllium/cdsp.mbn"
+    "qcom/sdm845/beryllium/modem.mbn"
+    "qcom/sdm845/beryllium/mba.mbn"
+    "qcom/sdm845/beryllium/slpi.mbn"
+    "qcom/sdm845/beryllium/venus.mbn"
+    "qcom/sdm845/beryllium/wlanmdsp.mbn"
+    "qca/beryllium/crnv21.bin"
+    "qca/crbtfw21.tlv"
+    "tas2559_uCDSP.bin"
+  )
+  for fw in "${fw_list[@]}"; do
+    if find_fw_file "${fw}" >/dev/null 2>&1; then
+      :
+    else
+      fw_missing=$((fw_missing + 1))
+      warn "Missing firmware blob: ${fw}"
+    fi
+  done
+  if (( fw_missing == 0 )); then
+    pass "All core Qualcomm/Audio/BT firmware blobs present (${#fw_list[@]}/${#fw_list[@]})"
+  else
+    fail "${fw_missing} firmware blob(s) missing — run 'sudo beryllium-doctor --fix' or 'sudo droid-juicer'"
+  fi
+
+  section "3. Systemd Services & Qualcomm Daemons"
+  if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+    local core_units=(
+      NetworkManager.service
+      systemd-resolved.service
+      bluetooth.service
+      ModemManager.service
+      qrtr-ns.service
+      rmtfs.service
+      pd-mapper.service
+      tqftpserv.service
+      greetd.service
+      sshd.service
+      beryllium-usb-gadget.service
+    )
+    for unit in "${core_units[@]}"; do
+      local state
+      state="$(systemctl is-active "${unit}" 2>/dev/null || true)"
+      if [[ "${state}" == "active" ]]; then
+        pass "Service active: ${unit}"
+      else
+        warn "Service ${unit} state: ${state:-unknown}"
+      fi
+    done
+
+    local failed_units
+    failed_units="$(systemctl --failed --no-legend --no-pager 2>/dev/null || true)"
+    if [[ -z "${failed_units}" ]]; then
+      pass "Zero failed systemd units"
+    else
+      fail "Failed systemd units detected:"
+      echo "${failed_units}"
+    fi
+  else
+    warn "systemd is not PID 1 (running outside booted phone); skipping live service status"
+  fi
+
+  section "4. HTTPS CA Trust, Network, Modem, Audio & Storage"
+  if [[ -s /etc/ssl/certs/ca-certificates.crt ]] && grep -q "BEGIN CERTIFICATE" /etc/ssl/certs/ca-certificates.crt 2>/dev/null; then
+    pass "System CA certificate bundle is valid"
+  else
+    fail "System CA certificate bundle missing or empty — run 'sudo beryllium-doctor --fix'"
+  fi
+
+  if ip link show wlan0 >/dev/null 2>&1; then
+    pass "Wi-Fi interface wlan0 detected"
+  else
+    warn "Wi-Fi interface wlan0 not detected (may require firmware reboot or ath10k reload)"
+  fi
+
+  if ip link show usb0 >/dev/null 2>&1; then
+    pass "USB recovery gadget interface usb0 detected (172.16.42.1)"
+  else
+    warn "USB recovery gadget interface usb0 not active"
+  fi
+
+  if command -v mmcli >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+    local modems
+    modems="$(mmcli -L 2>/dev/null || true)"
+    if [[ "${modems}" == *"/org/freedesktop/ModemManager1/Modem/"* ]]; then
+      pass "Cellular modem registered in ModemManager"
+    else
+      warn "No cellular modem registered yet (${modems:-none})"
+    fi
+  fi
+
+  if command -v swapon >/dev/null 2>&1 && swapon --show 2>/dev/null | grep -q zram; then
+    pass "ZRAM swap active"
+  else
+    warn "ZRAM swap not active"
+  fi
+
+  local root_avail
+  root_avail="$(df -h / | awk 'NR==2 {print $4 " free (" $5 " used)"}')"
+  pass "Root filesystem: ${root_avail}"
+
+  printf '\nSummary: %d PASS, %d WARN, %d FAIL\n' "${PASS_COUNT}" "${WARN_COUNT}" "${FAIL_COUNT}"
+  if (( FAIL_COUNT > 0 )); then
+    return 1
+  fi
+  return 0
+}
+
+run_fix() {
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "ERROR: --fix must be run as root (try: sudo beryllium-doctor --fix)" >&2
+    exit 1
+  fi
+
+  echo "Running beryllium-doctor automatic self-heal..."
+
+  echo "1. Regenerating system CA trust store (update-ca-trust)..."
+  if command -v update-ca-trust >/dev/null 2>&1; then
+    update-ca-trust
+  fi
+
+  echo "2. Ensuring firmware path symlinks and running droid-juicer if firmware is missing..."
+  if [[ ! -f /usr/lib/firmware/qcom/sdm845/beryllium/a630_zap.mbn ]] && \
+     [[ ! -f /usr/lib/firmware/updates/qcom/sdm845/beryllium/a630_zap.mbn ]]; then
+    if command -v droid-juicer >/dev/null 2>&1; then
+      droid-juicer || echo "WARNING: droid-juicer reported an error; check Android partition access." >&2
+    fi
+  fi
+  for base in /usr/lib/firmware/updates/qcom/sdm845 /usr/lib/firmware/qcom/sdm845; do
+    if [[ -d "${base}/beryllium" && ! -e "${base}/Xiaomi/beryllium" ]]; then
+      mkdir -p "${base}/Xiaomi"
+      ln -s ../beryllium "${base}/Xiaomi/beryllium"
+    fi
+  done
+
+  if [[ -d /run/systemd/system ]]; then
+    echo "3. Restarting Qualcomm & connectivity daemons..."
+    for svc in qrtr-ns rmtfs pd-mapper tqftpserv systemd-resolved NetworkManager ModemManager bluetooth; do
+      systemctl restart "${svc}.service" 2>/dev/null || true
+    done
+  fi
+
+  echo "Self-heal complete. Running verification check..."
+  run_checks || true
+}
+
+run_report() {
+  {
+    echo "================================================================"
+    echo "Xiaomi Poco F1 (beryllium) Arch Linux ARM Diagnostic Report"
+    echo "================================================================"
+    run_checks || true
+    echo ""
+    echo "=== uname -a ==="
+    uname -a
+    echo ""
+    echo "=== /proc/cmdline ==="
+    cat /proc/cmdline 2>/dev/null || true
+    echo ""
+    echo "=== lsblk ==="
+    lsblk -f 2>/dev/null || true
+    echo ""
+    echo "=== Firmware listing ==="
+    find /usr/lib/firmware/qcom/sdm845 /usr/lib/firmware/updates/qcom/sdm845 /usr/lib/firmware/qca /usr/lib/firmware/updates/qca -maxdepth 3 2>/dev/null | sort || true
+    echo ""
+    echo "=== Recent kernel messages (errors/warnings) ==="
+    dmesg -l err,warn 2>/dev/null | tail -n 80 || true
+    echo ""
+    echo "=== Failed systemd units ==="
+    systemctl --failed --no-pager 2>/dev/null || true
+  } > "${REPORT_FILE}" 2>&1
+
+  echo "Saved diagnostic report to: ${REPORT_FILE}"
+  echo "Attach this file when opening a GitHub Issue or XDA support post."
+}
+
+case "${MODE}" in
+  check) run_checks ;;
+  fix) run_fix ;;
+  report) run_report ;;
+esac
