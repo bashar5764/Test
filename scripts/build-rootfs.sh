@@ -114,7 +114,7 @@ UI_SERVICE=""
 case "${UI}" in
   phosh)
     UI_PACKAGES=(
-      phosh phoc stevia phosh-mobile-settings greetd
+      phosh phoc stevia phosh-mobile-settings greetd gnome-backgrounds
       gnome-calls chatty gnome-console gnome-control-center firefox
       gnome-contacts gnome-clocks gnome-calculator nautilus loupe
       gnome-text-editor libnotify xdg-desktop-portal-gtk htop tmux
@@ -227,9 +227,9 @@ chroot "${ROOTFS_DIR}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root /bin/bash -
 LABEL=${ROOTFS_LABEL}  /  ext4  defaults,noatime,errors=remount-ro  0  1
 FSTAB
 
-  # Configure default user with wheel/video/audio/dialout/input access
-  id -u '${DEFAULT_USER}' >/dev/null 2>&1 || useradd -m -G wheel,video,audio,input,uucp '${DEFAULT_USER}'
-  usermod -aG wheel,video,audio,input,uucp '${DEFAULT_USER}'
+  # Configure default user with wheel/video/audio/dialout/input/network/rfkill access
+  id -u '${DEFAULT_USER}' >/dev/null 2>&1 || useradd -m -G wheel,video,audio,input,uucp,network,rfkill '${DEFAULT_USER}'
+  usermod -aG wheel,video,audio,input,uucp,network,rfkill '${DEFAULT_USER}'
   echo '${DEFAULT_USER}:${DEFAULT_PASS}' | chpasswd
   echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/wheel
   chmod 0440 /etc/sudoers.d/wheel
@@ -264,6 +264,10 @@ FSTAB
     systemctl enable '${UI_SERVICE}'
   fi
 
+  if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas /usr/share/glib-2.0/schemas
+  fi
+
   # Generate compact initramfs for recovery boot.img
   mkinitcpio -p linux-beryllium
 "
@@ -290,7 +294,7 @@ if [[ "${UI}" == "phosh" ]]; then
 vt = 7
 
 [default_session]
-command = "phosh-session"
+command = "env XDG_CURRENT_DESKTOP=Phosh:GNOME XDG_SESSION_DESKTOP=phosh XDG_SESSION_TYPE=wayland phosh-session"
 user = "${DEFAULT_USER}"
 GREETD
 fi

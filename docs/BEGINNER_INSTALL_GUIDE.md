@@ -52,6 +52,8 @@ This guide is written for **first-time users with zero Linux or Android SDK know
    ```
 2. Follow the numbered prompts (Option 1 for Full Install, Option 2 for Zero-Risk Test Boot).
 
+![Guided PC Installer output](screenshots/16-pc-installer.png)
+
 ---
 
 ## Method B: TWRP / OrangeFox Flashable Recovery Zip (Phone-Only)
@@ -76,6 +78,8 @@ If you already flashed `archlinuxarm-beryllium-phosh.img.xz` to your microSD car
 
 > **Panel Override Tip:** If your custom recovery ever fails to auto-detect your panel, simply rename the zip to include `tianma` or `ebbg` in the filename (e.g., `beryllium-tianma-installer.zip`) and flash again.
 
+![Verified TWRP Recovery Zip Installer output](screenshots/17-twrp-recovery-harness.png)
+
 ---
 
 ## First Boot & Securing Your Phone
@@ -85,7 +89,7 @@ If you already flashed `archlinuxarm-beryllium-phosh.img.xz` to your microSD car
    - The system automatically expands your microSD filesystem to use the full card.
    - `droid-juicer` automatically extracts your Poco F1's own GPU/Wi-Fi/Modem/Audio firmware from your Android partitions and **reboots once** so all hardware comes up cleanly.
    - Hold **Volume Up + Power** on that automatic reboot to enter Arch Linux ARM (if you don't hold Volume Up, it boots Android safely — just reboot holding Volume Up + Power again).
-3. On the **Phosh lock screen**, enter the default PIN: **`123456`**.
+3. On the **Phosh lock screen**, swipe up and enter the default PIN: **`123456`**.
 4. **Immediately change your password/PIN:** Open the **Console** app and run:
    ```bash
    passwd
@@ -94,6 +98,12 @@ If you already flashed `archlinuxarm-beryllium-phosh.img.xz` to your microSD car
    ```bash
    beryllium-doctor
    ```
+
+### What You'll See on First Boot *(Captured live from our ROM in an `aarch64` QEMU VM)*
+
+| 1. Lock Screen & Welcome | 2. Enter PIN (`123456`) | 3. Phosh Home Grid | 4. Run `beryllium-doctor` |
+| :---: | :---: | :---: | :---: |
+| ![Lock Screen](screenshots/01-lockscreen.png) | ![Passcode Keypad](screenshots/01b-passcode-keypad.png) | ![Home Grid](screenshots/02-home-app-grid.png) | ![beryllium-doctor](screenshots/04-console-doctor.png) |
 
 ---
 

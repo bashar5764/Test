@@ -51,7 +51,8 @@ for rel in "${REQUIRED_ENABLED[@]}"; do
 done
 if [[ "${UI}" == "phosh" ]]; then
   [[ -L "${ROOTFS_DIR}/etc/systemd/system/display-manager.service" ]] || die "display-manager.service (greetd) not enabled!"
-  grep -q 'command = "phosh-session"' "${ROOTFS_DIR}/etc/greetd/config.toml" || die "greetd config missing phosh-session!"
+  grep -q 'XDG_CURRENT_DESKTOP=Phosh:GNOME.*phosh-session' "${ROOTFS_DIR}/etc/greetd/config.toml" || die "greetd config missing XDG_CURRENT_DESKTOP=Phosh:GNOME phosh-session!"
+  grep -q 'XDG_CURRENT_DESKTOP=.*Phosh:GNOME' "${ROOTFS_DIR}/etc/profile.d/beryllium-wayland.sh" || die "beryllium-wayland.sh missing XDG_CURRENT_DESKTOP=Phosh:GNOME!"
 fi
 echo "[PASS] All required systemd services and display manager config verified."
 
@@ -105,6 +106,12 @@ fi
 for b in "${REQUIRED_BINS[@]}"; do
   [[ -x "${ROOTFS_DIR}${b}" ]] || die "Missing executable in rootfs: ${b}"
 done
+if [[ "${UI}" == "phosh" ]]; then
+  [[ -f "${ROOTFS_DIR}/usr/share/backgrounds/gnome/blobs-d.svg" ]] || die "Missing gnome-backgrounds wallpaper blobs-d.svg!"
+  [[ -f "${ROOTFS_DIR}/usr/share/glib-2.0/schemas/90_beryllium.gschema.override" ]] || die "Missing 90_beryllium.gschema.override!"
+fi
+grep -E '^network:.*\balarm\b' "${ROOTFS_DIR}/etc/group" >/dev/null || die "Default user alarm missing from 'network' group!"
+grep -E '^rfkill:.*\balarm\b' "${ROOTFS_DIR}/etc/group" >/dev/null || die "Default user alarm missing from 'rfkill' group!"
 [[ -f "${ROOTFS_DIR}/boot/Image-beryllium" ]] || die "Missing kernel /boot/Image-beryllium"
 [[ -f "${ROOTFS_DIR}/boot/dtbs/qcom/sdm845-xiaomi-beryllium-tianma.dtb" ]] || die "Missing Tianma DTB"
 [[ -f "${ROOTFS_DIR}/boot/dtbs/qcom/sdm845-xiaomi-beryllium-ebbg.dtb" ]] || die "Missing EBBG DTB"

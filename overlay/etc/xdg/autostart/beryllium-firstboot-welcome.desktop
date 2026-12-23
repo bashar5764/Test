@@ -3,6 +3,5 @@ Type=Application
 Name=Poco F1 Arch Linux First-Boot Welcome
 Comment=Remind user to change default PIN and introduce beryllium-doctor
 Exec=/usr/lib/beryllium/firstboot-welcome.sh
-OnlyShowIn=Phosh;GNOME;
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

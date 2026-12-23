@@ -24,6 +24,43 @@ Download prebuilt, SHA-256 verified ROM images and TWRP/OrangeFox recovery zips 
 
 ---
 
+## Real Screenshots (Live `aarch64` QEMU VM Captures)
+
+> **Transparency Note:** Every image below is a genuine, unmodified framebuffer capture from our built `archlinuxarm-beryllium-phosh.img` ROM booting live inside `qemu-system-aarch64` (`virtio-gpu` at Poco F1 portrait aspect ratio `720×1440`, 2x Phosh scale), plus real terminal output from our PC installer and TWRP recovery zip test harness. Regenerate anytime with `make vm-screenshots`.
+
+### Core Phosh Shell & Daily-Driver Apps
+
+| Lock Screen & Welcome | Passcode Keypad | Home & App Grid | Quick Settings |
+| :---: | :---: | :---: | :---: |
+| ![Lock Screen](docs/screenshots/01-lockscreen.png) | ![Passcode Keypad](docs/screenshots/01b-passcode-keypad.png) | ![Home & App Grid](docs/screenshots/02-home-app-grid.png) | ![Quick Settings](docs/screenshots/03-quick-settings.png) |
+
+| Console (`beryllium-doctor`) | Settings (Mobile) | Calls Dialer | Chatty (SMS / Matrix) |
+| :---: | :---: | :---: | :---: |
+| ![Console beryllium-doctor](docs/screenshots/04-console-doctor.png) | ![GNOME Settings](docs/screenshots/05-settings.png) | ![GNOME Calls](docs/screenshots/06-calls-dialer.png) | ![Chatty SMS](docs/screenshots/07-chatty-sms.png) |
+
+| Firefox Mobile | Files (Nautilus) | Phosh Mobile Settings | Contacts |
+| :---: | :---: | :---: | :---: |
+| ![Firefox Mobile](docs/screenshots/08-firefox-mobile.png) | ![Files Nautilus](docs/screenshots/09-files-nautilus.png) | ![Phosh Mobile Settings](docs/screenshots/10-mobile-settings.png) | ![GNOME Contacts](docs/screenshots/11-contacts.png) |
+
+<details>
+<summary><b>More Daily-Driver Apps &amp; Installer / Recovery Captures (Click to expand)</b></summary>
+
+#### Additional Preinstalled Mobile Apps
+
+| Clocks | Calculator | Text Editor | Image Viewer (Loupe) |
+| :---: | :---: | :---: | :---: |
+| ![GNOME Clocks](docs/screenshots/12-clocks.png) | ![GNOME Calculator](docs/screenshots/13-calculator.png) | ![GNOME Text Editor](docs/screenshots/14-text-editor.png) | ![Image Viewer Loupe](docs/screenshots/15-image-viewer.png) |
+
+#### Zero-Knowledge PC Installer & TWRP Recovery Zip Verification
+
+![Zero-Knowledge PC Installer](docs/screenshots/16-pc-installer.png)
+
+![TWRP Recovery Zip Verification Harness](docs/screenshots/17-twrp-recovery-harness.png)
+
+</details>
+
+---
+
 ## Foolproof Zero-Knowledge Installation
 
 Read the full step-by-step **[Beginner Installation Guide](docs/BEGINNER_INSTALL_GUIDE.md)**, or pick your method:
@@ -54,7 +91,7 @@ Read the full step-by-step **[Beginner Installation Guide](docs/BEGINNER_INSTALL
 - **Mainline SDM845 Kernel (`sdm845-6.18.2-r0`):** Freedreno Adreno 630 3D GPU (OpenGL ES & Vulkan), WCN3990 Bluetooth BD address fix, USB DWC3 OTG, and ath10k world regdomain.
 - **Dual-Panel Auto-Detection:** Supports both **Tianma (`nt36672a`)** and **EBBG (`ft8719`)** panels automatically in TWRP zips and ADB detection.
 - **Daily-Driver Phosh Suite:** Phosh + Phoc + Stevia OSK + Greetd + Calls, Chatty (SMS), Firefox, Contacts, Clocks, Calculator, Files (Nautilus), Image Viewer (Loupe), Text Editor, Settings, Console, `htop`, and `tmux`.
-- **Hardened Boot & Stability:** Masks `systemd-networkd-wait-online` & `NetworkManager-wait-online` (eliminating 120s offline boot stalls), enables `systemd-resolved`, generates a clean CA trust store, configures ZRAM swap, and guards `droid-juicer` first-boot firmware extraction against reboot loops.
+- **Hardened Boot & Stability:** Masks `systemd-networkd-wait-online` & `NetworkManager-wait-online` (eliminating 120s offline boot stalls), enables `systemd-resolved`, generates a clean CA trust store, configures ZRAM swap, exports `XDG_CURRENT_DESKTOP=Phosh:GNOME` for Settings/desktop portals, and guards `droid-juicer` first-boot firmware extraction against reboot loops.
 - **Zero Proprietary Blobs in Git:** Firmware is automatically extracted on first boot via `droid-juicer` (or staged offline with `./scripts/extract-firmware.sh`).
 
 ---
@@ -75,6 +112,10 @@ make test
 make all UI=phosh
 make release-bundle UI=phosh
 make audit UI=phosh
+
+# 5. Optional: Boot the built ROM in a real qemu-system-aarch64 VM (smoke test or re-capture screenshots)
+make vm-smoke
+make vm-screenshots
 ```
 
 ---

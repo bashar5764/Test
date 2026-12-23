@@ -11,7 +11,7 @@ DOCKER_RUN = docker run --rm --privileged \
 	-e ROOTFS_SIZE_MB="$(ROOTFS_SIZE_MB)" \
 	$(IMAGE_NAME)
 
-.PHONY: help docker-build kernel packages rootfs bootimg bootimg-minimal recovery-zips release-bundle all test audit clean
+.PHONY: help docker-build kernel packages rootfs bootimg bootimg-minimal recovery-zips release-bundle all test audit vm-smoke vm-screenshots clean
 
 help:
 	@echo "Arch Linux ARM Mainline Port for Xiaomi Poco F1 (beryllium)"
@@ -28,6 +28,8 @@ help:
 	@echo "  make all UI=phosh     Run complete end-to-end build pipeline inside Docker"
 	@echo "  make test             Run automated verification suite (lint, manifests, geometry, mock-TWRP)"
 	@echo "  make audit UI=phosh   Run deep rootfs stability audit (systemd units, CA trust, initramfs, e2fsck)"
+	@echo "  make vm-smoke         Boot built rootfs in qemu-system-aarch64 and assert Phosh/systemd health"
+	@echo "  make vm-screenshots   Boot built rootfs in qemu-system-aarch64 and capture docs/screenshots/*.png"
 	@echo "  make clean            Remove build/, work/, out/, and pkg-repo/"
 
 docker-build:
@@ -62,6 +64,12 @@ test:
 
 audit:
 	$(DOCKER_RUN) ./tests/test-rootfs-audit.sh
+
+vm-smoke:
+	./scripts/capture-vm-screenshots.sh --smoke-only
+
+vm-screenshots:
+	./scripts/capture-vm-screenshots.sh
 
 clean:
 	rm -rf build work out pkg-repo

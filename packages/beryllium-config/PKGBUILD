@@ -1,6 +1,6 @@
 # Maintainer: Arch Linux ARM Beryllium Port
 pkgname=beryllium-config
-pkgver=1.1.0
+pkgver=1.1.3
 pkgrel=1
 pkgdesc="Device configuration, systemd services, udev rules, beryllium-doctor, and USB gadget SSH for Xiaomi Poco F1"
 arch=('any')

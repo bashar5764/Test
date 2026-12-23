@@ -15,7 +15,38 @@ Native mainline **Arch Linux ARM (`aarch64`)** running **Linux 6.18.2 (`sdm845-m
 - **OS:** Arch Linux ARM (`aarch64`) + DanctNIX Mobile Repo
 - **Desktop Environment:** Phosh (`phoc` Wayland compositor + `stevia` OSK + `greetd`)
 - **Kernel:** `sdm845-mainline` (`sdm845-6.18.2-r0`, GPLv2 source linked below)
-- **Status:** Daily-Driver Candidate (automated build, unit, boot-geometry & recovery-zip verified; physical RF/call feedback welcome)
+- **Status:** Daily-Driver Candidate (automated build, unit, boot-geometry, mock-TWRP recovery-zip & live `aarch64` QEMU VM boot verified; physical RF/call feedback welcome)
+
+---
+
+## Screenshots *(Real Captures from Built ROM in Live `aarch64` QEMU VM)*
+
+> Captured directly from our built `archlinuxarm-beryllium-phosh.img` booting in `qemu-system-aarch64` (`720×1440`, 2x Phosh scale) via `make vm-screenshots`.
+
+| Lock Screen | Passcode Keypad | Home & App Grid | Quick Settings |
+| :---: | :---: | :---: | :---: |
+| ![Lock Screen](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/01-lockscreen.png) | ![Passcode Keypad](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/01b-passcode-keypad.png) | ![Home Grid](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/02-home-app-grid.png) | ![Quick Settings](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/03-quick-settings.png) |
+
+| Console (`beryllium-doctor`) | Settings (Mobile) | Calls | Chatty (SMS) |
+| :---: | :---: | :---: | :---: |
+| ![Console](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/04-console-doctor.png) | ![Settings](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/05-settings.png) | ![Calls](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/06-calls-dialer.png) | ![Chatty](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/07-chatty-sms.png) |
+
+| Firefox Mobile | Files (Nautilus) | Phosh Mobile Settings | Contacts |
+| :---: | :---: | :---: | :---: |
+| ![Firefox](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/08-firefox-mobile.png) | ![Files](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/09-files-nautilus.png) | ![Mobile Settings](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/10-mobile-settings.png) | ![Contacts](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/11-contacts.png) |
+
+<details>
+<summary><b>More Apps &amp; Installer / Recovery Captures (Clocks, Calculator, Text Editor, Loupe, PC Installer, TWRP Harness)</b></summary>
+
+| Clocks | Calculator | Text Editor | Image Viewer |
+| :---: | :---: | :---: | :---: |
+| ![Clocks](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/12-clocks.png) | ![Calculator](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/13-calculator.png) | ![Text Editor](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/14-text-editor.png) | ![Image Viewer](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/15-image-viewer.png) |
+
+![PC Installer](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/16-pc-installer.png)
+
+![TWRP Recovery Harness](https://raw.githubusercontent.com/bashar5764/Test/main/docs/screenshots/17-twrp-recovery-harness.png)
+
+</details>
 
 ---
 
